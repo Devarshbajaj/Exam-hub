@@ -1,0 +1,170 @@
+.leaderboard-container {
+  padding: 20px 0;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.leaderboard-header {
+  text-align: center;
+  margin-bottom: 30px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 30px 20px;
+  border-radius: 12px;
+}
+
+.leaderboard-header h1 {
+  font-size: 2rem;
+  margin-bottom: 10px;
+}
+
+.leaderboard-filters {
+  margin-bottom: 30px;
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+}
+
+.filter-select {
+  padding: 12px 16px;
+  border: 2px solid #ddd;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  min-width: 250px;
+}
+
+.leaderboard-table-container {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.leaderboard-table thead {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.leaderboard-table th {
+  padding: 16px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.leaderboard-table td {
+  padding: 16px;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 0.95rem;
+}
+
+.leaderboard-table tbody tr {
+  transition: all 0.3s ease;
+}
+
+.leaderboard-table tbody tr:hover {
+  background-color: #f9fafb;
+}
+
+.leaderboard-table tbody tr.rank-1 {
+  background-color: #fef3c7;
+  font-weight: 600;
+}
+
+.leaderboard-table tbody tr.rank-2 {
+  background-color: #f3f4f6;
+}
+
+.leaderboard-table tbody tr.rank-3 {
+  background-color: #fef5e7;
+}
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.student-name {
+  color: #333;
+  font-weight: 600;
+}
+
+.score {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #667eea;
+}
+
+.percentage-badge {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.percentage-badge.excellent {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.percentage-badge.good {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.percentage-badge.average {
+  background-color: #fef3c7;
+  color: #78350f;
+}
+
+.date {
+  color: #999;
+  font-size: 0.9rem;
+}
+
+.no-results {
+  text-align: center;
+  padding: 60px 20px;
+  background: white;
+  border-radius: 12px;
+  color: #666;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 768px) {
+  .leaderboard-table th,
+  .leaderboard-table td {
+    padding: 12px 8px;
+    font-size: 0.85rem;
+  }
+
+  .rank-badge {
+    width: 35px;
+    height: 35px;
+    font-size: 0.9rem;
+  }
+
+  .leaderboard-filters {
+    flex-direction: column;
+  }
+
+  .filter-select {
+    min-width: unset;
+    width: 100%;
+  }
+}
