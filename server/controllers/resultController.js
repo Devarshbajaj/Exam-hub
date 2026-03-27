@@ -2,6 +2,7 @@ const Result = require('../models/Result');
 const Question = require('../models/Question');
 const Exam = require('../models/Exam');
 const User = require('../models/User');
+const { sendResultEmail } = require('../config/email');
 
 // Submit Exam and Calculate Result
 exports.submitExam = async (req, res, next) => {
@@ -56,13 +57,39 @@ exports.submitExam = async (req, res, next) => {
 
     await result.save();
 
+    // Calculate when results will be available
+    const resultAvailableAt = new Date(result.resultAvailableAt);
+    const currentTime = new Date();
+    const timeRemainingMs = resultAvailableAt.getTime() - currentTime.getTime();
+    const hoursRemaining = Math.ceil(timeRemainingMs / (1000 * 60 * 60));
+
+    // Send notification email to student
+    try {
+      const user = await User.findById(userId);
+      if (user && user.email) {
+        await sendResultEmail(
+          user.email,
+          user.name,
+          exam.title,
+          score,
+          exam.totalMarks,
+          percentage,
+          status
+        );
+      }
+    } catch (emailError) {
+      console.error('Error sending result email:', emailError);
+      // Continue even if email fails, don't throw error
+    }
+
     res.status(201).json({
       message: 'Exam submitted successfully',
-      result: {
-        score,
-        totalMarks: exam.totalMarks,
-        percentage: result.percentage,
-        status,
+      resultPending: true,
+      resultAvailableAt: result.resultAvailableAt,
+      hoursRemaining: Math.max(0, hoursRemaining),
+      details: {
+        message: `Your exam has been submitted. Results will be available in approximately ${Math.max(0, hoursRemaining)} hour(s).`,
+        submittedAt: result.submittedAt,
         attempts: await Result.countDocuments({ userId, examId })
       }
     });
@@ -86,8 +113,38 @@ exports.getUserResults = async (req, res, next) => {
 
     const total = await Result.countDocuments({ userId });
 
+    // Add result status and availability info
+    const processedResults = results.map(result => {
+      const currentTime = new Date();
+      const resultAvailableAt = result.resultAvailableAt || new Date(result.submittedAt.getTime() + 24 * 60 * 60 * 1000);
+      const isResultAvailable = currentTime >= resultAvailableAt;
+      let timeRemainingMs, hoursRemaining;
+      
+      if (!isResultAvailable) {
+        timeRemainingMs = resultAvailableAt.getTime() - currentTime.getTime();
+        hoursRemaining = Math.ceil(timeRemainingMs / (1000 * 60 * 60));
+      }
+
+      return {
+        _id: result._id,
+        examId: result.examId,
+        submittedAt: result.submittedAt,
+        isResultAvailable,
+        resultAvailableAt: result.resultAvailableAt,
+        hoursRemaining: !isResultAvailable ? Math.max(0, hoursRemaining) : 0,
+        // Only include scores and answers if result is available
+        ...(isResultAvailable && {
+          score: result.score,
+          totalMarks: result.totalMarks,
+          percentage: result.percentage,
+          status: result.status,
+          answers: result.answers
+        })
+      };
+    });
+
     res.status(200).json({
-      results,
+      results: processedResults,
       pagination: {
         total,
         page: parseInt(page),
@@ -117,7 +174,33 @@ exports.getResultDetails = async (req, res, next) => {
       return res.status(403).json({ message: 'Not authorized to view this result' });
     }
 
-    res.status(200).json({ result });
+    // Check if result is available
+    const currentTime = new Date();
+    const isResultAvailable = currentTime >= result.resultAvailableAt;
+
+    if (!isResultAvailable) {
+      const timeRemainingMs = result.resultAvailableAt.getTime() - currentTime.getTime();
+      const hoursRemaining = Math.ceil(timeRemainingMs / (1000 * 60 * 60));
+      
+      return res.status(200).json({
+        isResultAvailable: false,
+        message: `Results will be available in approximately ${hoursRemaining} hour(s)`,
+        resultAvailableAt: result.resultAvailableAt,
+        hoursRemaining: Math.max(0, hoursRemaining),
+        submittedAt: result.submittedAt
+      });
+    }
+
+    // Mark result as viewed
+    if (!result.resultViewedAt) {
+      result.resultViewedAt = new Date();
+      await result.save();
+    }
+
+    res.status(200).json({ 
+      result,
+      isResultAvailable: true
+    });
   } catch (error) {
     next(error);
   }

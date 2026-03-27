@@ -49,15 +49,22 @@ exports.getExamQuestions = async (req, res, next) => {
     const { examId } = req.params;
     const { includeAnswers = false } = req.query;
 
-    const questions = await Question.find({ examId });
+    let questions = await Question.find({ examId }).lean();
 
     if (!includeAnswers) {
       // Hide correct answers for students
-      questions.forEach(q => {
-        q.options.forEach(opt => {
-          delete opt.isCorrect;
-        });
-        delete q.correctAnswer;
+      questions = questions.map(q => {
+        return {
+          _id: q._id,
+          examId: q.examId,
+          questionText: q.questionText,
+          options: q.options.map(opt => ({
+            text: opt.text
+          })),
+          marks: q.marks,
+          explanation: q.explanation,
+          createdAt: q.createdAt
+        };
       });
     }
 

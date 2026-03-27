@@ -1,5 +1,7 @@
 const Exam = require('../models/Exam');
 const Question = require('../models/Question');
+const Invitation = require('../models/Invitation');
+const User = require('../models/User');
 
 // Create Exam (Admin only)
 exports.createExam = async (req, res, next) => {
@@ -82,7 +84,42 @@ exports.getExam = async (req, res, next) => {
       return res.status(404).json({ message: 'Exam not found' });
     }
 
-    res.status(200).json({ exam });
+    // Check if user is a student and verify invitation (skip in development)
+    if (req.user.role === 'student' && process.env.NODE_ENV !== 'development') {
+      const user = await User.findById(req.user.userId);
+      if (!user) {
+        return res.status(404).json({ message: 'User not found' });
+      }
+
+      // Check if student is invited to this exam
+      const invitation = await Invitation.findOne({
+        examId: req.params.id,
+        studentEmail: user.email
+      });
+
+      if (!invitation) {
+        return res.status(403).json({ 
+          message: 'You are not invited to this exam',
+          isEligible: false
+        });
+      }
+
+      if (invitation.status === 'rejected') {
+        return res.status(403).json({ 
+          message: 'You have rejected this exam invitation',
+          isEligible: false
+        });
+      }
+
+      // Update invitation status to accepted
+      if (invitation.status === 'pending') {
+        invitation.status = 'accepted';
+        invitation.acceptedAt = Date.now();
+        await invitation.save();
+      }
+    }
+
+    res.status(200).json({ exam, isEligible: true });
   } catch (error) {
     next(error);
   }

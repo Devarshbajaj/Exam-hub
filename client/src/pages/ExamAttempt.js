@@ -14,6 +14,8 @@ function ExamAttempt() {
   const [loading, setLoading] = useState(true);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   useEffect(() => {
     fetchExamData();
@@ -51,8 +53,9 @@ function ExamAttempt() {
       });
       setAnswers(initialAnswers);
     } catch (err) {
-      setError('Failed to load exam');
-      console.error(err);
+      const errorMsg = err.response?.data?.message || err.message || 'Failed to load exam';
+      setError(`Error: ${errorMsg}`);
+      console.error('Exam fetch error:', err);
     } finally {
       setLoading(false);
     }
@@ -91,7 +94,14 @@ function ExamAttempt() {
         timeSpent
       });
 
-      navigate(`/my-results`);
+      // Show success modal
+      setSuccessMessage(response.data.details.message);
+      setShowSuccessModal(true);
+
+      // Auto-navigate after 4 seconds
+      setTimeout(() => {
+        navigate(`/my-results`);
+      }, 4000);
     } catch (err) {
       setError('Failed to submit exam. Please try again.');
       setSubmitted(false);
@@ -217,6 +227,27 @@ function ExamAttempt() {
           </button>
         )}
       </div>
+
+      {showSuccessModal && (
+        <div className="success-modal-overlay">
+          <div className="success-modal">
+            <div className="success-icon">✓</div>
+            <h2>Test Submitted Successfully!</h2>
+            <p className="success-message">{successMessage}</p>
+            <div className="success-details">
+              <p>📧 A confirmation email has been sent to you.</p>
+              <p>📊 You will be able to view your detailed results soon.</p>
+            </div>
+            <button 
+              onClick={() => navigate('/my-results')}
+              className="btn-success"
+            >
+              View My Results
+            </button>
+            <p className="auto-redirect">Redirecting in a moment...</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

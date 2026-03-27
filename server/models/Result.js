@@ -56,7 +56,23 @@ const resultSchema = new mongoose.Schema({
   submittedAt: {
     type: Date,
     default: Date.now
+  },
+  resultAvailableAt: {
+    type: Date
+  },
+  resultViewedAt: {
+    type: Date
   }
+});
+
+// Set resultAvailableAt to 24 hours after submission
+resultSchema.pre('save', function(next) {
+  if (this.isNew && !this.resultAvailableAt) {
+    const twentyFourHoursLater = new Date(this.submittedAt);
+    twentyFourHoursLater.setHours(twentyFourHoursLater.getHours() + 24);
+    this.resultAvailableAt = twentyFourHoursLater;
+  }
+  next();
 });
 
 module.exports = mongoose.model('Result', resultSchema);

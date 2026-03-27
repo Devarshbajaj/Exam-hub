@@ -14,6 +14,15 @@ function Results() {
     fetchResults();
   }, [page]);
 
+  // Auto refresh every 30 seconds to check if results are available
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchResults();
+    }, 30000); // 30 seconds
+
+    return () => clearInterval(interval);
+  }, [page]);
+
   const fetchResults = async () => {
     try {
       setLoading(true);
@@ -36,11 +45,12 @@ function Results() {
     return <div className="loading"><div className="spinner"></div> Loading results...</div>;
   }
 
-  const stats = results.length > 0 ? {
+  const availableResults = results.filter(r => r.isResultAvailable);
+  const stats = availableResults.length > 0 ? {
     totalAttempts: pagination.total,
-    passed: results.filter(r => r.status === 'pass').length + (pagination.total - results.length) * 0.5,
-    avgScore: results.reduce((sum, r) => sum + r.score, 0) / (results.length || 1),
-    avgPercentage: results.reduce((sum, r) => sum + r.percentage, 0) / (results.length || 1)
+    passed: availableResults.filter(r => r.status === 'pass').length,
+    avgScore: availableResults.reduce((sum, r) => sum + r.score, 0) / (availableResults.length || 1),
+    avgPercentage: availableResults.reduce((sum, r) => sum + r.percentage, 0) / (availableResults.length || 1)
   } : null;
 
   return (
@@ -82,10 +92,10 @@ function Results() {
         <>
           <div className="results-list">
             {results.map((result) => (
-              <div key={result._id} className={`result-card ${result.status}`}>
+              <div key={result._id} className={`result-card ${result.status || 'pending'}`}>
                 <div className="result-card-header">
                   <div className="result-exam-info">
-                    <h3>{result.examId.title}</h3>
+                    <h3>{result.examId?.title || 'Exam'}</h3>
                     <p className="result-date">
                       {new Date(result.submittedAt).toLocaleDateString('en-IN', {
                         year: 'numeric',
@@ -97,51 +107,69 @@ function Results() {
                     </p>
                   </div>
 
-                  <div className={`result-status ${result.status}`}>
-                    {result.status === 'pass' ? '✓ PASS' : '✗ FAIL'}
+                  <div className={`result-status ${result.status || 'pending'}`}>
+                    {result.isResultAvailable ? (
+                      result.status === 'pass' ? '✓ PASS' : '✗ FAIL'
+                    ) : (
+                      '⏳ PENDING'
+                    )}
                   </div>
                 </div>
 
-                <div className="result-details">
-                  <div className="detail-item">
-                    <span className="detail-label">Score</span>
-                    <span className="detail-value">{result.score}</span>
-                  </div>
-                  <div className="detail-item">
-                    <span className="detail-label">Percentage</span>
-                    <span className="detail-value">{result.percentage}%</span>
-                  </div>
-                  <div className="detail-item">
-                    <span className="detail-label">Time Spent</span>
-                    <span className="detail-value">
-                      {Math.floor(result.timeSpent / 60)} mins
-                    </span>
-                  </div>
-                  <div className="detail-item">
-                    <span className="detail-label">Correct Answers</span>
-                    <span className="detail-value">
-                      {result.answers.filter(a => a.isCorrect).length}/{result.answers.length}
-                    </span>
-                  </div>
-                </div>
+                {result.isResultAvailable ? (
+                  <>
+                    <div className="result-details">
+                      <div className="detail-item">
+                        <span className="detail-label">Score</span>
+                        <span className="detail-value">{result.score}</span>
+                      </div>
+                      <div className="detail-item">
+                        <span className="detail-label">Percentage</span>
+                        <span className="detail-value">{result.percentage}%</span>
+                      </div>
+                      <div className="detail-item">
+                        <span className="detail-label">Time Spent</span>
+                        <span className="detail-value">
+                          {Math.floor(result.timeSpent / 60)} mins
+                        </span>
+                      </div>
+                      <div className="detail-item">
+                        <span className="detail-label">Correct Answers</span>
+                        <span className="detail-value">
+                          {result.answers.filter(a => a.isCorrect).length}/{result.answers.length}
+                        </span>
+                      </div>
+                    </div>
 
-                <div className="result-progress">
-                  <div className="progress-bar">
-                    <div
-                      className={`progress-fill ${result.status}`}
-                      style={{ width: `${result.percentage}%` }}
-                    ></div>
-                  </div>
-                  <span className="progress-text">{result.percentage}% Score</span>
-                </div>
+                    <div className="result-progress">
+                      <div className="progress-bar">
+                        <div
+                          className={`progress-fill ${result.status}`}
+                          style={{ width: `${result.percentage}%` }}
+                        ></div>
+                      </div>
+                      <span className="progress-text">{result.percentage}% Score</span>
+                    </div>
 
-                <Link
-                  to={`/exam/${result.examId._id}/attempt`}
-                  className={`btn-small ${result.status === 'pass' ? 'btn-primary' : 'btn-danger'}`}
-                  style={{ display: 'inline-block' }}
-                >
-                  {result.status === 'pass' ? 'Retake Exam' : 'Try Again'}
-                </Link>
+                    <Link
+                      to={`/exam/${result.examId?._id || result.examId}/attempt`}
+                      className={`btn-small ${result.status === 'pass' ? 'btn-primary' : 'btn-danger'}`}
+                      style={{ display: 'inline-block' }}
+                    >
+                      {result.status === 'pass' ? 'Retake Exam' : 'Try Again'}
+                    </Link>
+                  </>
+                ) : (
+                  <div className="result-pending">
+                    <div className="pending-icon">⏳</div>
+                    <h4>Results Coming Soon!</h4>
+                    <p>Your results will be available in approximately <strong>{result.hoursRemaining || 24} hour(s)</strong></p>
+                    <p className="pending-message">
+                      📧 A confirmation email has been sent to you.<br/>
+                      📊 Your detailed results will be available after evaluation.
+                    </p>
+                  </div>
+                )}
               </div>
             ))}
           </div>

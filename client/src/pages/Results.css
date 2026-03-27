@@ -164,6 +164,54 @@
   font-weight: 500;
 }
 
+/* Pending Result Styles */
+.result-card.pending {
+  border-left: 4px solid #f59e0b;
+}
+
+.result-status.pending {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.result-pending {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.pending-icon {
+  font-size: 3rem;
+  margin-bottom: 15px;
+  animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.result-pending h4 {
+  color: #1f2937;
+  margin-bottom: 10px;
+  font-size: 1.2rem;
+}
+
+.result-pending p {
+  color: #6b7280;
+  margin: 8px 0;
+  font-size: 0.95rem;
+}
+
+.pending-message {
+  font-style: italic;
+  color: #9ca3af;
+  margin-top: 15px;
+}
+
 @media (max-width: 768px) {
   .result-card-header {
     flex-direction: column;
